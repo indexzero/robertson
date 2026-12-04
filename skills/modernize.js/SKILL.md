@@ -104,9 +104,13 @@ this skill never overrides one.
 
 - A question with no suggestion, such as callbacks, has no default. Get an
   answer.
-- With nobody to ask, take the suggestions, stop before any question that
-  has none, and open the report with every choice made on the owner's
-  behalf, marked unconfirmed.
+- Ending your turn with the questions counts as asking. Do that whenever
+  the owner can answer later, even if they are not watching now.
+- Only when no answer can ever come, take the suggestions, stop before any
+  question that has none, and open the report with every choice made on
+  the owner's behalf, marked unconfirmed.
+- The engines floor decides who can upgrade. For a package with real
+  dependents, always ask it, with the download count beside it.
 - `known_defects` can only be asked after Step 1 has found the defects.
 
 ## Step 1: Pin the old behaviour

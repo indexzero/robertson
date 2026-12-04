@@ -52,8 +52,8 @@ const facts = {
   engines: {
     applies: true,
     evidence: { now: survey.package.engines?.node ?? null },
-    suggested: 'active-lts',
-    why: 'Look up the release schedule before asking, and offer only supported lines by number.'
+    suggested: 'oldest-supported',
+    why: 'Breaks the fewest callers. Look up the release schedule and the download count before asking, and offer only supported lines by number.'
   },
   types: {
     applies: true,

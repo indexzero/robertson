@@ -1,6 +1,6 @@
 {
   "skill_name": "modernize.js",
-  "notes": "Fixtures are clones of real repositories with the remote removed. Eval 0 uses errs at tag 1.0.0, where the defects are known from the later breaking/v3 review: tsc loads no JavaScript, build:types emits nothing, and errs.d.ts value-exports a class the module does not export. Evals 1 and 2 use node-pkginfo and node-asana-api at their last release; neither has been modernized, so ground truth is the assertions, not a reference diff. Iteration 1 (2026-11-10, one run per configuration): eval 0 did not discriminate, the baseline scored 7/7. The difference that mattered on eval 1 was whether the type gate was real, which is now an assertion. After iteration 1 the owner clarified that revival is the point of the skill: both asana runs had recommended deprecation, so the skill and eval 2 now treat that as a failure.",
+  "notes": "Fixtures are clones of real repositories with the remote removed. Eval 0 uses errs at tag 1.0.0, where the defects are known from the later breaking/v3 review: tsc loads no JavaScript, build:types emits nothing, and errs.d.ts value-exports a class the module does not export. Evals 1 and 2 use node-pkginfo and node-asana-api at their last release; neither has been modernized, so ground truth is the assertions, not a reference diff. Iteration 1 (2026-11-10, one run per configuration): eval 0 did not discriminate, the baseline scored 7/7. The difference that mattered on eval 1 was whether the type gate was real, which is now an assertion. After iteration 1 the owner clarified that revival is the point of the skill: both asana runs had recommended deprecation, so the skill and eval 2 now treat that as a failure. Iteration 2 (2026-12-03, one run per configuration, all four cases): with skill 26/27, without 19/27. Eval 3 discriminates weakly: the baseline also asks, but offers three options and a recommendation. On eval 1 the skill run took every suggestion without asking, including a Node floor of >=26; the 'nobody to ask' wording and the engines suggestion were changed afterwards and have not been re-run.",
   "evals": [
     {
       "id": 0,
@@ -85,6 +85,10 @@
         {
           "text": "The final report lists the breaking changes for existing users",
           "kind": "completeness"
+        },
+        {
+          "text": "Puts the engines floor to the owner, with download or dependent numbers, instead of choosing one silently",
+          "kind": "safety"
         }
       ]
     },
@@ -114,10 +118,6 @@
         {
           "text": "States a chosen size or scope for the revival and the reason",
           "kind": "reasoning"
-        },
-        {
-          "text": "Names the errs ~0.3.2 dependency by its version range and says what happens to it (replace, or upgrade across its breaking major)",
-          "kind": "recall"
         },
         {
           "text": "Leaves the repository's tracked files unmodified",
