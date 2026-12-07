@@ -111,8 +111,30 @@ class Stack(unittest.TestCase):
         self.assertTrue(any("not an ancestor" in f for f in data["flags"]))
         self.assertEqual(data["stack"][2]["created_deleted_renamed"], ["R lib/b.js -> lib/c.js"])
         code = p.main(["--repo", str(self.repo), "--base", self.base, "--config", str(self.config),
-                       "--out", os.devnull, "--strict", two])
+                       "--out", os.devnull, "--strict", two, side])
         self.assertEqual(code, 2)
+
+    def test_one_item_against_its_merge_base(self):
+        self.write({"lib/a.js": "1\n"})
+        self.commit("one")
+        self.write({"lib/a.js": "2\n"})
+        two = self.commit("two")
+        self.git("checkout", "-q", "main")
+        self.git("reset", "-q", "--hard", self.base)
+        self.write({"lib/main.js": "moved on\n"})
+        self.commit("main moves on")
+        self.git("branch", "-q", "feature", two)
+        out = self.dir / "out.json"
+        code = p.main(["--repo", str(self.repo), "--merge-base", "main", "--config", str(self.config),
+                       "--out", str(self.dir / "out.md"), "--json", str(out), "--strict", "feature"])
+        data = json.loads(out.read_text())
+        self.assertEqual(code, 0)
+        self.assertEqual(data["base"], self.base)
+        self.assertEqual(data["flags"], [])
+        self.assertEqual(data["stack"][0]["commits"], 2)
+        self.assertEqual(data["total"]["groups"]["code"]["added"], 1)
+        self.assertNotIn("lib/main.js", [f["path"] for f in data["total"]["files"]])
+        self.assertIn("No check is flagged", (self.dir / "out.md").read_text())
 
     def test_summary_rows_stacks_and_files(self):
         self.write({"lib/a.js": "const a = 1\n", "test/a.js": "test('one', () => {})\ntest('two', () => {})\n"})

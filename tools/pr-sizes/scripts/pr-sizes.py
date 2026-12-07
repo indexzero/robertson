@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Count the lines that a stack of pull requests adds, by group. Requires Python 3.10+ and git; gh for PR numbers.
 
-Usage: pr-sizes.py --repo PATH --base REF [options] ITEM [ITEM ...]
+Usage: pr-sizes.py --repo PATH (--base REF | --merge-base REF) [options] ITEM [ITEM ...]
 
 Each ITEM is a PR number (12 or #12, resolved with gh) or a git ref
 (ref:NAME forces a ref). Items are in stack order: each is measured
-against the one before it, the first against --base.
+against the one before it, the first against --base, or against the
+merge base of --merge-base and the first item.
 
 This script reads git objects only. It never checks out, commits or
 fetches. --run-tests is the one option that runs the target's code.
@@ -197,16 +198,17 @@ def check_stack(repo, base, stack):
         label = item["label"]
         if not ancestor:
             flags.append(f"{label}: {prev[:7]} is not an ancestor of {head[:7]}; its diff includes changes from outside the stack")
-        if item["commits"] != 1:
+        # one item is no stack: it may hold any number of commits
+        if len(stack) > 1 and item["commits"] != 1:
             flags.append(f"{label}: {item['commits']} commits in {prev[:7]}..{head[:7]}, not one")
-        elif item["parents"][0] != prev:
+        elif len(stack) > 1 and item["parents"][0] != prev:
             flags.append(f"{label}: the parent of {head[:7]} is {item['parents'][0][:7]}, not {prev[:7]}")
         if item["pr"] is not None:
             if item["pr_commits"] != item["commits"]:
                 flags.append(f"{label}: GitHub lists {item['pr_commits']} commits, git counts {item['commits']}")
             if prev_item and prev_item.get("branch") and item["base_branch"] != prev_item["branch"]:
                 flags.append(f"{label}: base branch is {item['base_branch']}, not {prev_item['branch']}")
-            if item["base_oid"] != prev:
+            if len(stack) > 1 and item["base_oid"] != prev:
                 flags.append(f"{label}: base branch {item['base_branch']} is at {item['base_oid'][:7]} on GitHub, not {prev[:7]}")
         status = repo.git("diff", "--name-status", "-M", "-z", prev, head).split("\0")
         changes, i = [], 0
@@ -407,7 +409,9 @@ def render(data):
                   [[i["label"], f"`{i['branch']}`" if i["branch"] else "", f"`{s(i['head'])}`",
                     f"`{s(i['base'])}`", i["commits"], i["title"]] for i in stack], right={4}), ""]
     out += ["## Checks", ""]
-    out += [f"- {f}" for f in data["flags"]] or ["- Each item is one commit whose parent is the item before it; every PR's base on GitHub matches."]
+    clean = ("- No check is flagged: the item descends from its base." if len(stack) == 1
+             else "- Each item is one commit whose parent is the item before it; every PR's base on GitHub matches.")
+    out += [f"- {f}" for f in data["flags"]] or [clean]
     for i in stack:
         if i["created_deleted_renamed"]:
             out.append(f"- {i['label']} creates, deletes or renames: " +
@@ -506,7 +510,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("items", nargs="+", metavar="ITEM", help="PR number or ref:NAME, in stack order")
     parser.add_argument("--repo", default=".", help="local clone (default: .)")
-    parser.add_argument("--base", required=True, help="the commit the first item is measured against")
+    bases = parser.add_mutually_exclusive_group(required=True)
+    bases.add_argument("--base", help="the commit the first item is measured against")
+    bases.add_argument("--merge-base", metavar="REF",
+                       help="measure the first item against its merge base with REF, such as origin/main")
     parser.add_argument("--config", help="JSON file of groups and patterns (default: built-in generic)")
     parser.add_argument("--gh-repo", help="OWNER/REPO for gh, when the clone's remote is not it")
     parser.add_argument("--date", default=date.today().isoformat())
@@ -522,8 +529,11 @@ def main(argv=None):
     try:
         repo = Repo(args.repo)
         config = load_config(args.config)
-        base = repo.commit(args.base)
         stack = resolve(repo, args.items, args.gh_repo)
+        if args.merge_base:
+            base = repo.git("merge-base", repo.commit(args.merge_base), stack[0]["head"]).strip()
+        else:
+            base = repo.commit(args.base)
         flags = check_stack(repo, base, stack)
         steps = [measure(repo, config, i["base"], i["head"]) for i in stack]
         total = measure(repo, config, base, stack[-1]["head"])

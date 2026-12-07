@@ -33,6 +33,8 @@ Arguments:
   PR, resolved with `gh pr view` from inside `--repo`. Anything else is a
   git ref; `ref:NAME` forces a ref when a name is all digits.
 - `--base REF`: the commit the first item is measured against.
+- `--merge-base REF`: instead of `--base`, measure the first item against its
+  merge base with REF, such as `origin/main`.
 - `--config FILE`: the file-to-group mapping. Without it, a generic default
   applies. That default is a guess; write a config for each repository.
 - `--gh-repo OWNER/REPO`: for `gh` when the clone's remote is another repo.
@@ -48,12 +50,15 @@ Every commit must be present locally. Fetch first; the tool does not.
 
 The report opens with these, each stated per item:
 
-- the number of commits from the item below to this one, and whether it is one;
-- whether the single commit's parent is the item below;
+- the number of commits from the item below to this one, and, in a stack of
+  two or more, whether it is one;
+- in a stack of two or more, whether the single commit's parent is the item
+  below;
 - whether the item below is an ancestor at all (if not, the diff includes
   changes from outside the stack);
 - for a PR: its commit count on GitHub, its base branch against the head
-  branch of the PR below, and its base branch's commit against the item below;
+  branch of the PR below, and, in a stack of two or more, its base branch's
+  commit against the item below;
 - files created, deleted or renamed (`git diff --name-status -M`);
 - files in no group, binary files, and added lines that start like a block
   comment (`/*`, `*`, `*/`), which count as substantive.
@@ -160,20 +165,18 @@ test lines by the substantive code lines.
 
 ### Each open PR against its base branch
 
-pr-sizes.py measures a stack. To measure PRs that each branch from `main`,
-run it once per PR, with the merge base as `--base`. Fetch each PR first:
+To measure PRs that each branch from `main`, run pr-sizes.py once per PR,
+with `--merge-base`. One item is no stack, so it may hold any number of
+commits. Fetch each PR first:
 
 ~~~sh
 R=~/Git/OWNER/REPO N=12
 git -C $R fetch origin main "+refs/pull/$N/head:refs/remotes/origin/pr/$N"
 python3 tools/pr-sizes/scripts/pr-sizes.py --repo $R \
-  --base "$(git -C $R merge-base origin/main origin/pr/$N)" \
+  --merge-base origin/main \
   --config tools/pr-sizes/examples/js-library.json \
   --out /tmp/sizes/REPO-$N.md --json /tmp/sizes/REPO-$N.json $N
 ~~~
-
-A PR of more than one commit is flagged, since a stack expects one commit
-per item. The counts are still right for the PR as a whole.
 
 ## The optional test run
 
