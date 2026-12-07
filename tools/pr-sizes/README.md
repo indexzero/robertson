@@ -1,11 +1,16 @@
 # pr-sizes
 
-**Count what a stack of pull requests adds: docs, code and tests, apart.**
+**Count what a stack of pull requests adds: README, docs, code and tests, apart.**
 
 `scripts/pr-sizes.py` measures each PR of a stack against the one below
 it, and the whole stack as one diff from its base. It splits every changed
-file into docs, code, tests, or generated and data, and writes a Markdown
-report. It reads git objects only. It never checks out, commits or fetches.
+file into README, docs, code, tests, or generated and data, and writes a
+Markdown report. It reads git objects only. It never checks out, commits or
+fetches.
+
+`scripts/pr-summary.py` puts the `--json` output of several runs in one
+table, with totals for the runs you name. See
+[Summarize several runs](#summarize-several-runs).
 
 It needs Python 3.10+ and git, and `gh` when items are PR numbers.
 
@@ -58,13 +63,16 @@ Flags are reported, not fixed. The counts still measure what is there.
 ## Groups
 
 A config is JSON. `rules` is an ordered list; a file takes the group of the
-first rule with a matching pattern. The groups are `docs`, `code`, `tests`
-and `generated`. A file that matches no rule is `unassigned` and is listed.
+first rule with a matching pattern. The groups are `readme`, `docs`,
+`code`, `tests` and `generated`. A file that matches no rule is
+`unassigned` and is listed. A config with no `readme` rule counts each
+README where its other rules put it.
 
 ~~~json
 {
   "rules": [
-    { "group": "docs", "patterns": ["README.md", "doc/**"] },
+    { "group": "readme", "patterns": ["**/README.md"] },
+    { "group": "docs", "patterns": ["**/*.md", "doc/**"] },
     { "group": "generated", "patterns": ["spec/**", "test/vectors.json", "package.json"] },
     { "group": "code", "patterns": ["index.js", "lib/**", "schema/**"] },
     { "group": "tests", "patterns": ["test/*.js", "test/helpers/*.js"] }
@@ -80,7 +88,8 @@ within one name, `**` crosses directories, and `**/` is zero or more
 directories. `README.md` is the root file only; `**/README.md` is any.
 
 Order matters where groups overlap: in `examples/js-library.json`,
-`test/vectors.json` is generated data and is listed before `test/*.js`.
+`**/README.md` is listed before `**/*.md`, and `test/vectors.json` is
+generated data listed before `test/**`.
 
 Other keys:
 
@@ -91,7 +100,8 @@ Other keys:
   `tests` rule's patterns).
 - `test_count_regex`: the test count in the output of `--run-tests`.
 
-`examples/js-library.json` is one repository's mapping, as a worked example.
+`examples/js-library.json` maps a JavaScript library, and a workspace of
+libraries under `packages/`.
 
 ## What it counts
 
@@ -101,26 +111,69 @@ For each item, for the sum of the items, and for the stack as one diff:
   Every line counts, blank lines and comments included.
 - **Substantive added** per group. For code and tests: an added line that,
   trimmed, is not empty and does not start with a comment prefix. A line of
-  code with a trailing comment counts. For docs and generated: non-blank.
+  code with a trailing comment counts. For README, docs and generated:
+  non-blank.
 - **Files changed** per group.
 - **Test calls added and removed**: added and removed lines in test files
   that match `test_call_regex`.
 - **Tests at each commit**: lines matching `test_call_regex` in every test
   file of the tree, at the base and at each item. This reads the tree; it
   runs nothing.
-- **Doc words added and removed**: whitespace-separated words on the `+` and
-  `-` lines of `git diff --word-diff=porcelain` over the docs.
+- **README and doc words added and removed**: whitespace-separated words
+  on the `+` and `-` lines of `git diff --word-diff=porcelain`, for each of
+  the two groups.
 - **Moved lines** in code and tests: lines `git diff --color-moved=blocks`
   marks as moved, per file, added side and removed side.
 - **Ratio of tests to code** for the stack: raw added, substantive added, net.
 - **Largest added files** in the stack, with each one's share of its group.
 
-The headline is lines added in docs, code and tests. Generated and data
+The headline is lines added in README, docs, code and tests. Generated and data
 files have their own column so they do not inflate the three.
 
 The sum of the items and the stack differ when a later item rewrites lines
 an earlier one added. The sum counts those lines once per item. The stack
 counts what lands on the base branch.
+
+## Summarize several runs
+
+`scripts/pr-summary.py` reads the `--json` files of several runs. It writes
+one row for each run: that run's stack as one diff. It reads JSON only.
+
+~~~sh
+python3 tools/pr-sizes/scripts/pr-summary.py \
+  --stack "One change=/tmp/sizes/lib-12.json,/tmp/sizes/lib-client-7.json" \
+  --files --out /tmp/summary.md \
+  /tmp/sizes/lib-11.json
+~~~
+
+- `FILE ...`: the runs, one row each, in the order given.
+- `--stack NAME=FILE[,FILE...]`: a row of totals over these runs, in a
+  table of its own. Its files are also rows. Repeat it for each stack.
+- `--files`: for each run, its changed files, largest first.
+- `--out FILE`: the Markdown (default: stdout).
+
+A row is named for the repository and the items, such as `lib#12`.
+Each cell is lines added / removed. For code and tests, the substantive
+added lines follow in parentheses. "Test calls" is the net count of lines
+that declare a test. "Test lines per code line" divides the substantive
+test lines by the substantive code lines.
+
+### Each open PR against its base branch
+
+pr-sizes.py measures a stack. To measure PRs that each branch from `main`,
+run it once per PR, with the merge base as `--base`. Fetch each PR first:
+
+~~~sh
+R=~/Git/OWNER/REPO N=12
+git -C $R fetch origin main "+refs/pull/$N/head:refs/remotes/origin/pr/$N"
+python3 tools/pr-sizes/scripts/pr-sizes.py --repo $R \
+  --base "$(git -C $R merge-base origin/main origin/pr/$N)" \
+  --config tools/pr-sizes/examples/js-library.json \
+  --out /tmp/sizes/REPO-$N.md --json /tmp/sizes/REPO-$N.json $N
+~~~
+
+A PR of more than one commit is flagged, since a stack expects one commit
+per item. The counts are still right for the PR as a whole.
 
 ## The optional test run
 
@@ -170,4 +223,5 @@ python3 tools/pr-sizes/scripts/pr-sizes.py --repo ~/Git/OWNER/REPO \
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/pr-sizes/evals -p 'test_*.py' -v
 ~~~
 
-They build throwaway git repositories and call no network or `gh`.
+They build throwaway git repositories and call no network or `gh`. They
+cover both scripts.

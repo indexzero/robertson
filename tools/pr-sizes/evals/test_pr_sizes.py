@@ -13,9 +13,14 @@ SPEC = importlib.util.spec_from_file_location("pr_sizes", Path(__file__).parents
 p = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(p)
 
+SUMMARY = importlib.util.spec_from_file_location("pr_summary", Path(__file__).parents[1] / "scripts/pr-summary.py")
+summary = importlib.util.module_from_spec(SUMMARY)
+SUMMARY.loader.exec_module(summary)
+
 CONFIG = {
     "rules": [
-        {"group": "docs", "patterns": ["README.md", "doc/**"]},
+        {"group": "readme", "patterns": ["**/README.md"]},
+        {"group": "docs", "patterns": ["doc/**"]},
         {"group": "generated", "patterns": ["test/vectors.json", "package.json"]},
         {"group": "code", "patterns": ["index.js", "lib/**"]},
         {"group": "tests", "patterns": ["test/*.js"]},
@@ -58,15 +63,15 @@ class Stack(unittest.TestCase):
         self.git("commit", "-q", "-m", message)
         return self.git("rev-parse", "HEAD")
 
-    def measure(self, *items, base=None):
-        out = self.dir / "out.json"
+    def measure(self, *items, base=None, out=None):
+        out = out or self.dir / "out.json"
         code = p.main(["--repo", str(self.repo), "--base", base or self.base, "--config", str(self.config),
                        "--out", str(self.dir / "out.md"), "--json", str(out), *items])
         return code, json.loads(out.read_text())
 
     def test_counts_by_group(self):
         self.write({"lib/a.js": "// a comment\n\nconst a = 1 // trailing\n",
-                    "README.md": "# x\none two three\n\n",
+                    "README.md": "# x\none two three\n\n", "doc/a.md": "four five\n",
                     "test/a.js": "test('one', () => {})\n\ntest('two', () => {})\n",
                     "test/vectors.json": "[]\n", "other.txt": "x\n"})
         first = self.commit("first")
@@ -76,11 +81,13 @@ class Stack(unittest.TestCase):
         self.assertEqual(code, 0)
         one = data["steps"][0]["groups"]
         self.assertEqual((one["code"]["added"], one["code"]["substantive"]), (3, 1))
-        self.assertEqual((one["docs"]["added"], one["docs"]["removed"], one["docs"]["substantive"]), (2, 0, 1))
+        self.assertEqual((one["readme"]["added"], one["readme"]["removed"], one["readme"]["substantive"]), (2, 0, 1))
+        self.assertEqual((one["docs"]["added"], one["docs"]["substantive"]), (1, 1))
         self.assertEqual((one["tests"]["added"], one["tests"]["substantive"], one["tests"]["tests_added"]), (2, 1, 1))
         self.assertEqual(one["generated"]["added"], 1)
         self.assertEqual(one["unassigned"]["files"], 1)
-        self.assertEqual(data["steps"][0]["doc_words"], {"added": 3, "removed": 0})
+        self.assertEqual(data["steps"][0]["doc_words"],
+                         {"readme": {"added": 3, "removed": 0}, "docs": {"added": 2, "removed": 0}})
         # the second step rewrites a line the first added: counted twice in the sum, once in the stack
         self.assertEqual(data["sum"]["groups"]["code"]["added"], 4)
         self.assertEqual(data["total"]["groups"]["code"]["added"], 3)
@@ -106,6 +113,25 @@ class Stack(unittest.TestCase):
         code = p.main(["--repo", str(self.repo), "--base", self.base, "--config", str(self.config),
                        "--out", os.devnull, "--strict", two])
         self.assertEqual(code, 2)
+
+    def test_summary_rows_stacks_and_files(self):
+        self.write({"lib/a.js": "const a = 1\n", "test/a.js": "test('one', () => {})\ntest('two', () => {})\n"})
+        one = self.commit("one")
+        self.write({"pkg/README.md": "words\n", "doc/b.md": "more\n"})
+        two = self.commit("two")
+        a = self.dir / "a.json"
+        b = self.dir / "b.json"
+        self.measure("ref:" + one, out=a)
+        self.measure("ref:" + two, base=one, out=b)
+        out = self.dir / "summary.md"
+        code = summary.main(["--stack", f"both={a},{b}", "--files", "--out", str(out), str(a)])
+        self.assertEqual(code, 0)
+        text = out.read_text()
+        self.assertIn(f"| repo {one} | one | 1 / 0 (1) | 1 / 0 (1) |  |  |  | +1 | 1.0 |", text)
+        self.assertIn(f"| repo {two} | two |  |  | 1 / 0 | 1 / 0 |  | +0 | n/a |", text)
+        self.assertIn("| both | 1 / 0 (1) | 1 / 0 (1) | 1 / 0 | 1 / 0 |  | +1 | 1.0 |", text)
+        self.assertIn("| `pkg/README.md` | README | 1 | 0 | 1 |  |", text)
+        self.assertEqual(summary.main(["--stack", "nofiles"]), 1)
 
     def test_globs(self):
         self.assertTrue(p.glob_regex("doc/**").match("doc/a/b.md"))

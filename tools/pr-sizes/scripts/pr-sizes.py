@@ -20,8 +20,11 @@ import subprocess
 import sys
 
 
-GROUPS = ("docs", "code", "tests", "generated")
-HEADLINE = ("docs", "code", "tests")
+GROUPS = ("readme", "docs", "code", "tests", "generated")
+HEADLINE = ("readme", "docs", "code", "tests")
+PROSE = ("readme", "docs")
+LABEL = {"readme": "README", "docs": "Docs", "code": "Code", "tests": "Tests",
+         "generated": "Generated", "unassigned": "Unassigned"}
 
 # A generic starting point. Every repository lays out its files its own
 # way: write a config for it (see examples/) rather than trusting this.
@@ -32,6 +35,7 @@ DEFAULT_CONFIG = {
             "**/package.json", "**/package-lock.json", "**/npm-shrinkwrap.json",
             "**/yarn.lock", "**/pnpm-lock.yaml", "**/*.lock", "**/go.sum",
             "**/*.snap", "**/*.min.js", "dist/**", "build/**", "vendor/**"]},
+        {"group": "readme", "patterns": ["**/README", "**/README.*"]},
         {"group": "docs", "patterns": [
             "**/*.md", "**/*.markdown", "**/*.rst", "**/*.txt", "doc/**", "docs/**"]},
         {"group": "tests", "patterns": [
@@ -286,14 +290,16 @@ def measure(repo, config, a, b):
     for g in groups.values():
         g["net"] = g["added"] - g["removed"]
 
-    doc_paths = [r["path"] for r in files if r["group"] == "docs" and not r["binary"]]
-    words = {"added": 0, "removed": 0}
-    if doc_paths:
-        diff = repo.git("diff", "--no-renames", "--no-color", "--no-ext-diff", "--no-textconv",
-                        "--word-diff=porcelain", a, b, "--", *doc_paths)
-        added, removed = hunk_lines(diff)
-        words = {"added": sum(len(l.split()) for l in added),
-                 "removed": sum(len(l.split()) for l in removed)}
+    words = {}
+    for group in PROSE:
+        paths = [r["path"] for r in files if r["group"] == group and not r["binary"]]
+        words[group] = {"added": 0, "removed": 0}
+        if paths:
+            diff = repo.git("diff", "--no-renames", "--no-color", "--no-ext-diff", "--no-textconv",
+                            "--word-diff=porcelain", a, b, "--", *paths)
+            added, removed = hunk_lines(diff)
+            words[group] = {"added": sum(len(l.split()) for l in added),
+                            "removed": sum(len(l.split()) for l in removed)}
 
     return {"base": a, "head": b, "files": files, "groups": groups, "doc_words": words,
             "moved": moved_lines(repo, a, b, [r["path"] for r in files
@@ -421,20 +427,20 @@ def render(data):
     rows = [(i["label"], m) for i, m in zip(stack, steps)] + [("Sum of the items", summed), ("Stack, one diff", total)]
     out += ["## Lines added", "",
             "Raw is `git diff --numstat`. Substantive is added lines that are not blank; "
-            "for code and tests, also not a line that is only a comment. For docs it is non-blank.", ""]
-    out += [table(["Item", "Docs raw", "Code raw", "Tests raw", "Docs non-blank",
-                   "Code substantive", "Tests substantive"],
+            "for code and tests, also not a line that is only a comment.", ""]
+    out += [table(["Item"] + [f"{LABEL[g]} raw" for g in HEADLINE] +
+                  [f"{LABEL[g]} substantive" for g in HEADLINE],
                   [[label] + [m["groups"][g]["added"] for g in HEADLINE] +
                    [m["groups"][g]["substantive"] for g in HEADLINE] for label, m in rows]), ""]
 
     show = [g for g in (*GROUPS, "unassigned") if total["groups"][g]["files"] or g in HEADLINE]
     out += ["## Added, removed and net (raw)", ""]
-    out += [table(["Item"] + [f"{g.capitalize()} +/-/net" for g in show],
+    out += [table(["Item"] + [f"{LABEL[g]} +/-/net" for g in show],
                   [[label] + [f"{m['groups'][g]['added']} / {m['groups'][g]['removed']} / {m['groups'][g]['net']}"
                               for g in show] for label, m in rows], right=set()), ""]
 
     out += ["## Files changed per group", ""]
-    out += [table(["Item"] + [g.capitalize() for g in show] + ["All"],
+    out += [table(["Item"] + [LABEL[g] for g in show] + ["All"],
                   [[label] + [m["groups"][g]["files"] for g in show] + [len(m["files"])]
                    for label, m in rows if label != "Sum of the items"]), ""]
 
@@ -456,9 +462,10 @@ def render(data):
                         "" if r["count"] is None else r["count"], r["note"] or ""]
                        for c, r in data["test_runs"].items()], right={2, 3}), ""]
 
-    out += ["## Docs in words", "", "Whitespace-separated words on `+` and `-` lines of `git diff --word-diff=porcelain`.", ""]
-    out += [table(["Item", "Words added", "Words removed"],
-                  [[label, m["doc_words"]["added"], m["doc_words"]["removed"]] for label, m in rows]), ""]
+    out += ["## README and docs in words", "", "Whitespace-separated words on `+` and `-` lines of `git diff --word-diff=porcelain`.", ""]
+    out += [table(["Item"] + [f"{LABEL[g]} words {k}" for g in PROSE for k in ("added", "removed")],
+                  [[label] + [m["doc_words"][g][k] for g in PROSE for k in ("added", "removed")]
+                   for label, m in rows]), ""]
 
     g = total["groups"]
     out += ["## Ratio of tests to code, stack", "",
@@ -475,7 +482,7 @@ def render(data):
     by_group = {}
     for r in total["files"]:
         by_group.setdefault(r["group"], []).append(r["path"])
-    out += [f"- {grp.capitalize()}: " + ", ".join(f"`{p}`" for p in sorted(paths)) + "."
+    out += [f"- {LABEL[grp]}: " + ", ".join(f"`{p}`" for p in sorted(paths)) + "."
             for grp, paths in sorted(by_group.items(), key=lambda kv: (*GROUPS, "unassigned").index(kv[0]))]
     out += ["", "## Largest added files", ""]
     biggest = sorted(total["files"], key=lambda r: -r["added"])[:5]
@@ -487,11 +494,11 @@ def render(data):
 
 
 def summed(steps):
-    out = {"files": [], "groups": {}, "doc_words": {"added": 0, "removed": 0}, "moved": {}}
+    out = {"files": [], "groups": {}, "doc_words": {}, "moved": {}}
     for g in (*GROUPS, "unassigned"):
         out["groups"][g] = {k: sum(m["groups"][g][k] for m in steps) for k in steps[0]["groups"][g]}
-    for k in ("added", "removed"):
-        out["doc_words"][k] = sum(m["doc_words"][k] for m in steps)
+    for g in PROSE:
+        out["doc_words"][g] = {k: sum(m["doc_words"][g][k] for m in steps) for k in ("added", "removed")}
     return out
 
 

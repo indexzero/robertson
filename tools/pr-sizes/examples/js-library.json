@@ -1,10 +1,11 @@
 {
-  "description": "A JavaScript library: spec/ is built from schema/, test/vectors.json is generated",
+  "description": "A JavaScript library, or a workspace of them under packages/: spec/ is built from schema/, test/vectors.json is generated",
   "rules": [
-    { "group": "docs", "patterns": ["README.md", "doc/**"] },
-    { "group": "generated", "patterns": ["spec/**", "test/vectors.json", "package.json", "package-lock.json", "**/*.lock"] },
-    { "group": "code", "patterns": ["index.js", "lib/**", "schema/**", "scripts/**"] },
-    { "group": "tests", "patterns": ["test/*.js", "test/helpers/*.js"] }
+    { "group": "readme", "patterns": ["**/README.md"] },
+    { "group": "docs", "patterns": ["**/*.md", "doc/**"] },
+    { "group": "generated", "patterns": ["spec/**", "test/vectors.json", "**/package.json", "**/package-lock.json", "**/*.lock", ".github/**", "**/.*", "**/LICENSE", "**/NOTICE"] },
+    { "group": "code", "patterns": ["index.js", "lib/**", "schema/**", "scripts/**", "packages/*/index.js", "packages/*/bin.js", "packages/*/lib/**"] },
+    { "group": "tests", "patterns": ["test/**", "packages/*/test/**"] }
   ],
   "comment_prefixes": [
     { "patterns": ["**/*.js"], "prefixes": ["//"] }
