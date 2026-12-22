@@ -45,6 +45,16 @@ how a kit becomes an example that a public skill can hold when a
 repository of its set is not public. Until then, write no eval, no
 fixture and no score.
 
+## The tool of the forge
+
+- Run `gh stack merge` and then `gh stack sync` on a stack whose bottom
+  is squashed, with a snapshot before and one `git range-diff` after.
+  If the tool replays the open members right, make it the first line of
+  `commands/restack.md` and of the care `plain`, and cut the commands
+  "By hand" down to the fallback.
+- Say what a merge queue on the trunk changes for a stack: the stack
+  enters the queue as one unit, and the queue restacks nothing above it.
+
 ## What hanoi takes over from kabpr later
 
 - The helper: snapshots, proposals bound to a hash, approval, the write

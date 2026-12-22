@@ -22,6 +22,15 @@ top branch of the stack, and `TRUNK` is the trunk. `work` holds the path
 of a new clone, and `old` the path of a new, empty directory for the old
 heads.
 
+## Choose the care
+
+Read [references/care.md](../references/care.md), show the operator the
+recommendation and its reason, and wait for `plain` or `proven`. The
+commands below are the care `proven`. At `plain`, where the members are
+a stack on the forge, place the commit on `B` in a checkout, run
+`gh stack rebase --upstack` from `B`, check the top with one
+`git range-diff`, and push with `gh stack push`.
+
 ## Before the first command
 
 1. Run [snapshot.md](snapshot.md). A cascade ends in a forced push, and
@@ -67,7 +76,10 @@ If `B` is `TOP`, there is no branch above it, and no rebase to run.
 
 ## Prove that nothing else changed
 
-Both proofs must pass before a push command is written.
+Both proofs must pass before a push command is written. A plain rebase
+drops a merge commit and says nothing, so check first that the range
+holds none: `git -C "$work" rev-list --merges --count "origin/TRUNK..TOP"`
+prints `0`.
 
 1. For each moved branch, the diff of its old head and its new head is
    the one intended change:

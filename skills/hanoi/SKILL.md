@@ -5,7 +5,7 @@ description: >-
   stack, or several stacks across repositories. The operator defines the
   narrative of the set and chooses the style before anything is written.
   Each body is written against its line of the narrative, shown, corrected,
-  applied and read back. Also use for an explicit snapshot, cascade, cut,
+  applied and read back. Also use for an explicit snapshot, cascade, restack, cut,
   link or changelog request on a stack. Opening pull requests, reviewing
   code and merging are separate tasks.
 metadata:
@@ -70,9 +70,14 @@ moves a ref.
 |---|---|---|
 | `snapshot` | [commands/snapshot.md](commands/snapshot.md) | Each head, each remote ref and a verified bundle, saved before anything moves |
 | `cascade` | [commands/cascade.md](commands/cascade.md) | One commit placed on one branch, every branch above replayed, and one push command handed over |
+| `restack` | [commands/restack.md](commands/restack.md) | The open members replayed onto the trunk after the members below them merged, by the tool of the forge or by hand |
 | `cut` | [commands/cut.md](commands/cut.md) | A train: the members that land with one release, each tested on released dependencies |
 | `link` | [commands/link.md](commands/link.md) | The members linked as a stack on the forge |
 | `changelog` | [commands/changelog.md](commands/changelog.md) | A plan for the changelog entry of a set that ends in a release. It has not run |
+
+`cascade` and `restack` move branches. Before either, the operator
+elects its care, `plain` or `proven`, and hanoi recommends one and says
+why: read [references/care.md](references/care.md).
 
 ## What hanoi reads from elsewhere
 
