@@ -1,0 +1,4 @@
+interface:
+  display_name: "hanoi"
+  short_description: "Write a set of stacked PRs against a narrative"
+  default_prompt: "Use $hanoi to write the bodies of the stack that ends at my current branch."

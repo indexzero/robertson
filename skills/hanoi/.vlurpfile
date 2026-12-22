@@ -1,0 +1,17 @@
+# .vlurpfile: remote text that hanoi reads. Paths resolve from this file's
+# directory (vlurp >= 2.2.0), so run it from anywhere, e.g. the repository root:
+#   mkdir -p ./skills/hanoi/references/of-structure
+#   vlurp ./skills/hanoi/.vlurpfile && vlurp verify ./skills/hanoi/references/of-structure
+# The mkdir comes first: vlurp copies a source by its basename into a
+# directory that exists, so the result is references/of-structure/rules/
+# and references/of-structure/style/, and each link between them holds.
+#
+# The rules and the styles of prose. hanoi holds none of its own. Pinned to
+# indexzero/of-structure main.
+#
+# Not at this pin yet: rules/name-by-identifier.md,
+# rules/important-identifier-refs.md, rules/omit-plan-numbering.md, the
+# section "The lede" of rules/lede-first.md, and the section "The verb says
+# the kind" of rules/body-opens-with-the-change.md. Move the pin to the
+# commit that lands them. Until then references/corrections.md states each.
+vlurp 'pkg:github/indexzero/of-structure@b56992906baaf22dc4683911f3981d599cc20fc2#rules' 'pkg:github/indexzero/of-structure@b56992906baaf22dc4683911f3981d599cc20fc2#style' ./references/of-structure/

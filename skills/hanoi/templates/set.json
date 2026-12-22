@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "stacks": [
+    {
+      "name": "pool",
+      "repo": "acme/pool",
+      "trunk": "main",
+      "members": [
+        {
+          "number": 141,
+          "title": "cap the connections that a pool opens to one host",
+          "head": "per-host-cap",
+          "base": "main",
+          "sha": "<the full head commit, 40 characters>",
+          "additions": 212,
+          "deletions": 9,
+          "files": 4,
+          "commits": 2,
+          "bodyChars": 1840,
+          "motivation": "feature",
+          "style": "terse"
+        },
+        {
+          "number": 142,
+          "title": "queue a get over the cap",
+          "head": "per-host-queue",
+          "base": "per-host-cap",
+          "sha": "<the full head commit, 40 characters>",
+          "additions": 96,
+          "deletions": 14,
+          "files": 3,
+          "commits": 1,
+          "bodyChars": 905,
+          "motivation": "feature",
+          "style": "terse"
+        }
+      ]
+    },
+    {
+      "name": "cache",
+      "repo": "acme/cache",
+      "trunk": "main",
+      "members": [
+        {
+          "number": 212,
+          "title": "take the pool from the caller",
+          "head": "pool-from-caller",
+          "base": "main",
+          "sha": "<the full head commit, 40 characters>",
+          "additions": 40,
+          "deletions": 38,
+          "files": 2,
+          "commits": 1,
+          "bodyChars": 611,
+          "motivation": "follow-upstream",
+          "style": "minimalist"
+        }
+      ]
+    }
+  ]
+}

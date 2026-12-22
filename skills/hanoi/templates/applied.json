@@ -1,0 +1,18 @@
+[
+  {
+    "repo": "acme/pool",
+    "number": 141,
+    "title": "cap the connections that a pool opens to one host",
+    "result": "applied, read back equal",
+    "sha256": "<the sha256 of bodies/pool/141.md, 64 characters>",
+    "at": "<UTC time, from date -u +%Y-%m-%dT%H:%MZ>"
+  },
+  {
+    "repo": "acme/pool",
+    "number": 142,
+    "title": "queue a get over the cap",
+    "result": "skipped: the head moved",
+    "sha256": "<the sha256 of bodies/pool/142.md, 64 characters>",
+    "at": "<UTC time, from date -u +%Y-%m-%dT%H:%MZ>"
+  }
+]
