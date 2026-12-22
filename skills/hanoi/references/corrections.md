@@ -59,6 +59,21 @@ marks a change that follows another repository, by
 after the merge the mark points at a commit that sits below it on the
 same branch. Test: the repository of each mark is another repository.
 
+**A pin that the member moves stays. A pin that waits goes.** "Move
+the pin of `acme-codec` to `^2.0.0`" is part of the change when the diff
+moves it. "The pin stays until the release" is the state of the set.
+Test: the diff of the member holds the move.
+
+**What a review found enters as a line of the list, and never as a
+paragraph on the review.** A fix that a caller can tell apart is a
+behaviour of the change: write it as an order among the others. A fix
+of code that never merged fixes nothing for a reader after the merge,
+so strike it, or say what the code does now. The same holds for each
+line of "Where it differs from the design": a departure that a caller
+meets is a line of what the code does, and the rest goes.
+`address-posterity` strikes the review round. This rule says where its
+content goes.
+
 **The state of the work in flight enters a body in one form only:** the
 `n.b.` line below. Nothing else of it does.
 
@@ -95,6 +110,38 @@ stall every other host.
 - Count the queued calls in `pool.stats().waiting`
 ```
 
+**An answer that changes takes one sentence: what it answers now, and
+"where it answered" what it did.** A sentence that opens with "So" then
+says what follows for a caller. This is the form of the fault when the
+change alters an answer that a caller already gets:
+
+```md
+`pool.get()` now answers `null` for a closed pool, where it threw
+`CLOSED`. So a caller checks the result in place of a catch.
+```
+
+When a change has two behaviours that a caller meets apart, each takes
+a paragraph of its own above the list. The first is the lede, and the
+second opens with the behaviour that changed. This pulls against
+`say-what-it-does`, which keeps "now" to the opening.
+
+**A term that the reader has not met is defined at its first use, in
+the lede:** the identifier, a colon, what it is, and an example in
+parentheses when it is abstract. For example: "Take `affinity`: a key
+that ties a run of calls to one host (e.g. a user id)."
+
+**A new option names its default in the lede.** "Add the option
+`strict`, off by default, so that a pool refuses a host that is not on
+its list." A reader who does not set it learns in one line that nothing
+changes for them.
+
+**Usage shows what this change adds or changes.** A call that worked
+the same before the change shows nothing new. Show the new option, the
+new field or the new answer. A removal shows the call that goes and the
+call that stays, each under a comment, `// gone` and `// stays`. Write
+the calls flat, as a caller writes them, with no function that wraps
+them for the example.
+
 **A list holds only behaviours that a caller can tell apart.** Each line
 is an order, one behaviour to a line: Add, Take, Refuse, Answer, Keep. A
 change with one behaviour has no list, and a test or a small fix can end
@@ -107,7 +154,9 @@ list. Write the order, and leave the mechanism to the diff.
 
 **The consequence for data that is stored or signed gets one short
 paragraph, after the list.** It says which data changes, which is no
-longer read, or that none is. Leave it out where no reader asks.
+longer read, or that none is. When old data no longer reads, its last
+sentence says what the owner of that data must do: "So a node
+rebuilds its index from the log." Leave it out where no reader asks.
 This pulls against `no-notes-for-readers-who-do-not-exist`, which
 strikes "no longer decodes" before a first release.
 
@@ -163,6 +212,10 @@ Open question: how does a pool drop a host that leaves the list while
 calls wait for it?
 ```
 
+A design document is the exception. Its open questions are part of
+what it says, so a body that edits one names, in one sentence, which of
+them the change closes and which stay open.
+
 **A citation is a label and a list, and never a sentence.** A body that
 changes a design document names two things below its prose, one line
 each, wrapped at the width of the body:
@@ -188,12 +241,54 @@ above the trailers. That line alone can pass the width of the body.
 motivation for it. Its body opens with the decision, and takes the two
 labels above.
 
+**The verb of a document says what happens to the document.** Draft a
+new one. Design a change into one that exists. Withdraw one. Make one
+say what the code does. Clean up the lines that the code contradicts.
+After the verb and the document comes what it decides, after a colon or
+"since":
+
+```md
+Draft ADR 7: a cap on the connections to one host, so that one slow
+host cannot stall the rest.
+
+Withdraw ADR 3, since a retry never reorders the queue.
+```
+
+**The list of a cleanup goes by change, and never by document.** No
+line opens with a document as its label, such as `**ADR 5:** a; b; c`.
+Each line is an order that says what the documents now say, and the
+documents go to `impacts:`. The opening names what the inconsistencies
+fell out of, with each document as a reference:
+
+```md
+Clean up the lines that the build of [ADR 5][5] and [ADR 6][6] left
+out of date:
+
+- Give each timeout its unit, where ADR 4 left it to the caller
+- Record in ADR 2 that `store.put` refuses an empty value
+```
+
 ### Sentences that go
 
 **"The tests pass" says nothing.** The tests pass, or the change does
 not land. Name a suite only where the suite is the change. This pulls
 against the `Held by CI` of `auditor` and the `Checked:` line of
 `agents`.
+
+**The evidence for a reviewer goes.** A table of the mutations that a
+new test catches, a command that reproduces a flaky test, the output of
+a trial install, a count of packages, the versions that the tests ran
+on, and the harness that starts a database are proof for the review.
+The change is their verdict. Where the motivation is `measure`, the
+numbers are the change and stay. `address-posterity` allows a link to
+the trial, and the body still holds none of it.
+
+**A fix of a test opens with what the test now does, and never with
+"Make it pass".** "Make the retry test pass on a slow machine"
+says only that the tests pass. Write the change to the code of the
+test, then its fault in two or three sentences: what collided, which
+check fired first, and what the test saw. Then the body ends. This
+pulls against `effect-not-mechanism`.
 
 **No aside on what the code can do one day,** on where it can move, or
 on which runtimes it runs. The diff holds what the code does now.

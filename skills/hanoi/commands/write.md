@@ -54,6 +54,8 @@ In the first run the corrections fell on the lede. The operator rewrote
 ledes, and left each list and each note as it was. Before the operator
 sees an exemplar, check its lede against "At home past the pin" of
 `corrections.md`: the identifier, the neighbour, the words of the trade.
+Check it too for each term that it uses before it defines it, and for
+the default of each new option.
 
 ### Take a correction
 
@@ -161,10 +163,12 @@ differs.
 
 Then read each line that these two searches print:
 
-    grep -n -i -E 'stacked on|step [0-9]+ of|still to come|follows in #|^(before|after):|review|[0-9]+ of [0-9]+|released|tests? pass|the suite' "$f"
+    grep -n -i -E 'stacked on|step [0-9]+ of|still to come|follows in #|^(before|after):|review|[0-9]+ of [0-9]+|released|tests? pass|the suite|differs from|tested on|pin|^- \*\*' "$f"
     grep -n -E '#[0-9]+' "$f"
 
-The first search finds the state of the set. The second finds each
+The first search finds the state of the set, the evidence for a
+reviewer, and each bullet that opens in bold. A pin stays only where
+the diff moves it. The second finds each
 number of a pull request. A number can stay as a mark of another
 repository, in the label `implemented in:`, or in a trailer that closes
 an issue. A number of another member of the same stack goes.
