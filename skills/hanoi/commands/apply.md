@@ -26,7 +26,7 @@ whether the claim goes in.
 
 Then print the sha256 of each body file that was shown:
 
-    shasum -a 256 "$kit"/bodies/REPO/*.md | grep -v '\.before\.md$'
+    shasum -a 256 "$kit"/bodies/REPO/*.md | grep -v -E '\.(before|round[0-9]+)\.md$'
 
 Keep this list. An approval covers the text that was shown, and the
 sha256 ties the file that is written to that text.

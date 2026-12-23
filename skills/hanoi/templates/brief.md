@@ -21,7 +21,8 @@ Your repository is named in the message that gave you this brief.
 4. `narrative/set.md` of the kit, then the narrative of your stack. It
    frames the work for you. A reader of a pull request never sees it,
    and no line of it enters a body.
-5. The exemplars, each beside its `.before.md`:
+5. The exemplars, each beside its `.before.md`, and beside each
+   `.roundK.md` that a round of corrections left:
 
    {{exemplars}}
 
@@ -40,8 +41,10 @@ Write them from the bottom of the stack to the top.
 
 ## For each pull request
 
-1. Read `bodies/<repo>/<n>.before.md`. It is raw material: true when it
-   was written, and full of the state of the work in flight.
+1. Read `bodies/<repo>/<n>.before.md` first. It is the first source:
+   its author knew what the diff does not show. Keep each fact, sample
+   and word of it that is right, and its wrap. It also holds the state
+   of the work in flight, which goes.
 2. Read its own diff, at the pinned heads of `set/set.json`. `<sha>` is
    the head of the pull request, and `<below>` is the head of the one
    below it. For the bottom one, `<trunk>` is its base branch.
@@ -57,16 +60,30 @@ Write them from the bottom of the stack to the top.
    Check out nothing, and change no file there. Where the line says
    "the snapshot", read the diff with
    `jq -r .diff set/snapshots/<repo>-<n>.json`.
+
+   The diff checks each fact of the `.before.md`, and shows what it
+   lacks. Do not write the body from the diff alone.
 3. Name its one motivation, by `rules/one-motivation-per-change.md`.
    `set/set.json` holds the one that the session named. If the diff has
    a second, write the first and name the second in your report.
 4. Write the body in the form of the style, as the exemplars have it.
    The title is not yours to write. Read it in `set/set.json`, so that
    the first sentence of the body completes it.
+
+   Before you settle on a form, ask whether a sample, a command with
+   its output, a record shown as data, a log line, a table or a small
+   diagram says the change better than bullets, by "Ask which form
+   shows the change best" of `corrections.md`.
 5. Check each claim against the diff, and each line of a usage block
    against the file at the head:
 
        git -C <checkout> show <sha>:<path>
+
+   Check each fact and each sample of the `.before.md`: the body holds
+   it, or a rule or the diff says why it went. Each line of output in
+   the body comes from a run of the command at the head that changes no
+   file of the checkout, or from its README, its help text or its tests
+   there. Invent no line of output.
 
    A claim that you were unable to check goes in your report, and not in
    the body.

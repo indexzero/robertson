@@ -25,6 +25,7 @@ is no training data, and each kit is one more run to learn from.
 | `brief.md` | The brief, as each subagent received it | Step 5 |
 | `bodies/REPO/N.before.md` | The body as the forge had it. The raw body, and nothing else | Step 1 |
 | `bodies/REPO/N.md` | The body proposed, then applied. The raw body, and nothing else | Step 5 |
+| `bodies/REPO/N.roundK.md` | The body that round `K` of corrections wrote, copied before the next round wrote it again | Step 5 |
 
 [../templates/](../templates/) holds `README.md`, `narrative.md`,
 `brief.md`, `set.json` and `applied.json`. Copy one, then fill each
@@ -40,7 +41,8 @@ blank.
 - **The title is in `set/set.json`.** It stays as the forge has it,
   unless the operator asks for titles too.
 - **A `.before.md` file never changes.** Step 6 compares the forge with
-  it before a write.
+  it before a write. Nor does a `.roundK.md` file: the diff of the
+  rounds side by side shows what each round got wrong.
 - **Keep the edit of an operator before you touch the file.** Copy the
   file to `history/operator-edits/` first.
   [../commands/write.md](../commands/write.md#take-a-correction) gives

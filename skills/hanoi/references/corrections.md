@@ -28,6 +28,36 @@ says what a writer does then.
 
 ## Waiting for a home in of-structure
 
+### The reader
+
+A reader scans with the eyes, and holds a few things for a short time
+in a working memory that fades. So one beat of a body carries one
+change, and the first pass must be enough, since a reader seldom makes
+a second. Match the form to the relation that it shows: a sequence for
+an order, a table for the same facts about several things, a record
+shown as data. A reader stops where the text moves from one model to
+another, such as from the call that a caller writes to what the store
+keeps, so make each such move once, and mark it.
+
+### A rewrite starts from the body that exists
+
+**The body that exists is the first source.** Its author knew what the
+diff does not show: why a sample has its shape, how the code works
+inside, and which word the team uses for a thing. A rewrite keeps each
+fact, sample and word of it that is right. It changes the form, strikes
+what a rule strikes, and corrects what the diff does not hold. A body
+written from the diff alone throws away what the author knew. Test: for
+each fact and each sample of the `.before.md`, the rewrite holds it, or
+a rule or the diff says why it went.
+
+**A sample changes only for a reason:** the diff no longer holds it, or
+a shorter sample shows the same.
+
+**The rewrite keeps the wrap of the body that exists,** and each mark of
+another repository, each `n.b.` line and each trailer as they stand.
+Where the bodies of the repository put each paragraph and each bullet
+on one line, so does the rewrite.
+
 ### The set stays out of a body
 
 **No state of the set in a body.** Strike each sentence that is true
@@ -110,6 +140,120 @@ stall every other host.
 - Count the queued calls in `pool.stats().waiting`
 ```
 
+**The lede has the sentences that the change needs, and each sentence
+the words that it needs.** A small change takes a lede of one short
+sentence. A change that moved where the work is done can take three. A
+count by habit is wrong both ways: three sentences pad a new option, and
+one sentence drops a fact of a larger change. Test: strike each sentence
+of the lede in turn. If the reader loses no fact, it goes. The rows of
+"At home past the pin" on the lede give cases of this rule, and no
+count.
+
+**Length follows the size of the change.** A small change takes a short
+body. A bullet is as short as it can be: fewer words, and never fewer
+facts, unless a sample or a record shown above carries the fact. Test:
+a bullet that a sample above it already says goes.
+
+**Ask which form shows the change best before you settle on one.**
+Bullets are one choice of several:
+
+- a sample of the call, with a comment on each line that holds a fact
+- a command and what it prints
+- a record shown as the data it is
+- a log line as the logger gets it, or a metric as a scrape reads it
+- a table, where the same facts repeat for each of several things
+- a small diagram, where the order of steps among parts is the point
+
+Choose the one that the reader takes in at the first pass. Show the
+shape of data in place of a description of it, with real field names
+and invented values. A fact about one option or one field is a comment
+on its line, in place of a bullet about it. A diagram stays small. In a
+`mermaid` block, quote each label that holds punctuation, and put no `;`
+and no `#` in a message.
+
+Wrong:
+
+```md
+Add `retries` and `backoff` to `widget.sync()`:
+
+- `retries` is the count of attempts, 3 by default
+- `backoff` is the wait in ms before the second attempt, doubled after
+- `store.put` now answers the record with its `version`
+```
+
+Right:
+
+````md
+Add `retries` and `backoff` to `widget.sync()`, so a sync outlives a
+short outage of the store.
+
+```js
+await widget.sync(site, {
+  retries: 3, // attempts before it throws; 3 by default
+  backoff: 200 // ms before the second attempt, doubled for each next one
+})
+
+await store.put('a', value)
+// { key: 'a', version: 7, at: 1766443200000 }
+```
+````
+
+**A sample comes first when the body is long.** Where the text above a
+sample would run past one short paragraph, the sample goes right after
+the lede. A wall of text before a sample is wrong: the reader holds each
+sentence until the sample shows what it meant, and the memory fades
+first. A short body can keep its sample at the end.
+
+**A change to a command-line tool shows its usage and real output
+first,** in a plain block: after a short lede, or as the whole body
+after one sentence. Each key command is a line `$ ...`, then what it
+prints. A refusal is the line that the tool prints. A bullet that
+restates the output goes. A bullet stays only for what neither the
+output nor a comment can carry.
+
+````md
+Make `widget sync` refuse a source directory without a site, where it
+made an empty site at the target.
+
+```
+$ widget sync ./site s3://bucket-a
+synced 3 files to s3://bucket-a
+...
+$ widget sync ./empty s3://bucket-a
+error: ./empty has no site: run widget init first
+```
+````
+
+The output is real. Run the command at the pinned head. Cut it to the
+lines that matter, and mark each cut with `...`. Replace each key,
+seed, hash, host and absolute path with a short invented value. Never
+invent a line of output. If the command cannot run, show the usage
+alone, or take the output from the README, the help text or the tests
+at that head.
+
+**A change heavy in configuration shows the configuration,** in a
+`jsonc` block, with each fact of a field as a comment on its line. A
+fact about a whole section is a comment above it. A bullet about a
+field goes.
+
+```jsonc
+{
+  // widget reads this section at start only
+  "cache": {
+    "maxAge": 3600, // seconds, as "timeout" is; off when absent
+    "dir": "./.cache" // made on the first write
+  }
+}
+```
+
+**A fold holds only a sample that illustrates.** A `<details>` block at
+the end fits a short body whose sample shows a call that the prose has
+already told. The sample that tells the change goes in a plain block:
+the usage and output of a command-line tool, the configuration of a
+change heavy in configuration, and the sample that a long body leads
+with. This pulls against each style and each house style that folds
+the usage. The fold still holds for a sample that only illustrates.
+
 **An answer that changes takes one sentence: what it answers now, and
 "where it answered" what it did.** A sentence that opens with "So" then
 says what follows for a caller. This is the form of the fault when the
@@ -148,9 +292,14 @@ change with one behaviour has no list, and a test or a small fix can end
 after the change. Test: for each line, name the call whose result
 differs. If no call does, the line is a mechanism.
 
-**No bullet opens with a bold sentence and then explains a mechanism.**
-The bold sentence is a heading, and the rest is a paragraph inside a
-list. Write the order, and leave the mechanism to the diff.
+**A bold lead-in names a thing. It never heads a paragraph.** A bullet
+can open with a short bold name: the name of one fix among several, or
+of one fact of how the code works inside that a reviewer needs. The
+rest of the bullet is one or two short sentences. A bold sentence over
+a paragraph of mechanism is still struck: it is a heading, and the rest
+is a paragraph inside a list. Write the order, and leave to the diff
+what no reviewer needs. Test: the bold part is a name of five words or
+fewer, and the bullet holds two sentences at most.
 
 **The consequence for data that is stored or signed gets one short
 paragraph, after the list.** It says which data changes, which is no
@@ -172,9 +321,12 @@ The cap has two costs:
 - A call to a host over its cap waits, where it failed fast
 ```
 
-**A change of how the code works inside is a `note:`.** A lock that
-goes, or a timer that moves, changes no call. A reader of the diff still
-asks why it is safe.
+**What the code does inside stays when a reviewer needs it.** A lock
+that goes, or a timer that moves, changes no call. A reader of the diff
+still asks why it is safe. Write it as a `note:`, as a short paragraph
+after the list, or as a bullet with a bold name. After a rewrite, check
+that each such fact of the body that existed is still there, unless a
+rule strikes it or the diff no longer holds it.
 
 ```md
 > note: the pool holds no timer of its own. Each `get()` checks its
@@ -184,6 +336,21 @@ asks why it is safe.
 **Every `n.b.` and every `note:` is a blockquote.** Each of its lines
 opens with `> `. A bare `note:` at the margin reads as a part of the
 change. Test: `grep -n -E '^(n\.b\.|note:)'` on the body prints nothing.
+
+**Several unrelated small fixes take a count and a name each.** Open
+with "N small fixes to `widget`:", with N counted from the diff. Then
+give each fix a short name, its fault and its fix, in a list, or in a
+table when there are four or more. Never invent a theme that joins
+them: a reader looks for the theme in the diff, and does not find it.
+Where some fixes share a part, the count says so: "Five small fixes to
+`widget`: three to its cache, and two to its docs."
+
+```md
+| Fix | The fault | The fix |
+|---|---|---|
+| **Empty source** | `sync()` made an empty site at the target | It throws `NO_SITE` |
+| **Zero retries** | `retries: 0` made two attempts | It makes one |
+```
 
 **A member whose checks failed for a reason outside it takes one `n.b.`
 line.** It is the last line before the trailers, and has at most one
@@ -281,7 +448,10 @@ a trial install, a count of packages, the versions that the tests ran
 on, and the harness that starts a database are proof for the review.
 The change is their verdict. Where the motivation is `measure`, the
 numbers are the change and stay. `address-posterity` allows a link to
-the trial, and the body still holds none of it.
+the trial, and the body still holds none of it. The output of a command
+that shows what the change does for its user is the change, and stays,
+by the entry on a command-line tool above. Output that only proves the
+change to a reviewer goes.
 
 **A fix of a test opens with what the test now does, and never with
 "Make it pass".** "Make the retry test pass on a slow machine"
@@ -290,12 +460,45 @@ test, then its fault in two or three sentences: what collided, which
 check fired first, and what the test saw. Then the body ends. This
 pulls against `effect-not-mechanism`.
 
+**A fix of several flaky tests has a form of its own.** One sentence
+names the root cause that they share. Then one line for each file, or
+for each glob of files, of ten to twelve words: what the test now does.
+The form above holds for one test with one fault. This form holds when
+one cause made several tests flaky.
+
+```md
+Wait for the `ready` event in place of a fixed delay, which raced the
+cache on a slow machine.
+
+- `test/sync.js`: awaits `ready` before its first call to `sync()`
+- `test/cache/*.js`: open a fresh cache for each test, and close it
+```
+
 **No aside on what the code can do one day,** on where it can move, or
 on which runtimes it runs. The diff holds what the code does now.
 
 **No sentence on what an attacker can do, unless the change is
 that.** To a reader who was told of no fault, it reads as a fault of the
 code.
+
+**When the change closes a gap of security, the lede owns it:** what the
+code did, what that let happen, and what holds now. Where a secret or a
+key came from before, and where it comes from now, is part of it, as
+far as the diff holds it. A gap told lower in the body, or in softer
+words, reads as hidden.
+
+```md
+`widget serve` read its token from `~/.widgetrc`, which each user of
+the host could read, so any of them could push to the bucket. It now
+reads the token from the keychain of the user who runs it.
+```
+
+**A change stated in the negative is a smell.** "No X does Y", "X is no
+Y", "holds no ..." and "nothing ...s" each say what the code does not
+do, and leave the reader to work out what it does. Say what the code
+does: "`flush` is no public method" becomes "Make `flush` a private
+method". A fault can still be told as what went wrong. Near it:
+`no-false-inversion`.
 
 **A sentence that needs a second reading goes,** or it says the plain
 cause first and then the rule.

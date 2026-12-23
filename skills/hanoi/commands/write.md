@@ -20,6 +20,13 @@ Read these first, in this order:
    each pull request" and "What you must not do" are the steps of one
    body, for the session and for a subagent alike.
 
+For each body, the first source is the body that exists,
+`$kit/bodies/REPO/N.before.md`. Read it before the diff. Its author
+knew what the diff does not show. The diff then checks each of its
+facts, and shows what it lacks. A body written from the diff alone
+throws away its samples and its facts of how the code works inside, and
+the operator writes them back by hand.
+
 ## Choose the exemplars
 
 An exemplar is one body that the session writes and the operator
@@ -39,10 +46,11 @@ once, and a writer can match them.
 ## Write each exemplar
 
 Write `$kit/bodies/REPO/N.md` for each exemplar in the session. Follow
-"For each pull request" of the brief yourself: the `.before.md`, the
-diff of the member at its pinned head, its one motivation, the form of
-the style, then each claim checked against the diff. Then run
-[Lint each body](#lint-each-body) on it.
+"For each pull request" of the brief yourself: the `.before.md` as the
+first source, the diff of the member at its pinned head, its one
+motivation, the choice of form, the form of the style, then each fact
+checked against the diff. Then run [Lint each body](#lint-each-body) on
+it.
 
 ## Show the exemplars, and take each correction
 
@@ -50,12 +58,19 @@ Show each exemplar whole, in a fence of four backticks, with the number
 and the title of its member above it. Then wait. Do not write the rest
 while the operator still corrects an exemplar.
 
-In the first run the corrections fell on the lede. The operator rewrote
-ledes, and left each list and each note as it was. Before the operator
-sees an exemplar, check its lede against "At home past the pin" of
-`corrections.md`: the identifier, the neighbour, the words of the trade.
-Check it too for each term that it uses before it defines it, and for
-the default of each new option.
+In the first round of the first run the corrections fell on the lede.
+In the later rounds they fell on the form: a fact or a sample of the
+body that existed and that the rewrite lost, a sample below a wall of
+text, bullets where a sample, an output or a record says it better, and
+a length by habit. Before the operator sees an exemplar, check:
+
+- its lede against "At home past the pin" of `corrections.md`: the
+  identifier, the neighbour, the words of the trade, each term that it
+  uses before it defines it, and the default of each new option;
+- each fact and each sample of the `.before.md`: the exemplar holds it,
+  or a rule or the diff says why it went;
+- its form against "Ask which form shows the change best" of
+  `corrections.md`.
 
 ### Take a correction
 
@@ -76,8 +91,24 @@ For each correction of the operator, in this order:
 3. Write the correction as a rule in general words, under "Corrections
    of this run" of `$kit/README.md`. Name no member and quote no body in
    it. The next body, and the next version of this skill, read the rule.
-4. Apply the rule to each other body that is written, and show each body
-   that changed.
+4. Apply the rule to each body of the set, and not only to the bodies
+   that the operator named. Rewrite each body that the operator has not
+   accepted, and show each body that changed. For a body that the
+   operator has accepted, report each line that the rule hits, and
+   leave the body as it is. Only the operator opens it again.
+
+### A round of corrections
+
+The operator can correct the set in rounds: read every body, correct
+some, accept others. Keep the bodies of each round side by side. Before
+a round writes a body again, copy the body that the round replaces:
+
+    cp "$kit/bodies/REPO/N.md" "$kit/bodies/REPO/N.roundK.md"
+
+`K` is the number of the round that wrote the copied body. The diff of
+`.before.md`, each `.roundK.md` and the last body shows what each round
+got wrong. Write the rules of each round under its own heading of
+`$kit/README.md`, then run step 4 above for each of them.
 
 Expect: the operator says that the exemplars are done. Write that, with
 the time in UTC, under "The order of the work" of `$kit/README.md`.
@@ -143,7 +174,7 @@ Run each check on each body file. A check finds a line to read. It does
 not judge the body: the test of the style file and `corrections.md` do.
 
     for f in "$kit"/bodies/*/*.md; do
-      case "$f" in *.before.md) continue ;; esac
+      case "$f" in *.before.md|*.round*.md) continue ;; esac
       awk -v f="$f" '/^(```|~~~)/ { fence = !fence; next }
         !fence && length($0) > 72 && $0 !~ /^\[[^]]+\]: / && $0 !~ /^<summary>/ {
           print f ":" NR ": " length($0) }' "$f"
@@ -159,19 +190,24 @@ columns, a `note:` or an `n.b.` outside a blockquote, a first line that
 is a heading, a fence or empty, a body whose trailers git does not read,
 and a last line that is no trailer. Code inside a fence keeps the width
 of its source. Replace 72 where the `wrap` setting of the repository
-differs.
+differs. Where the bodies of the repository put each paragraph on one
+line, the rewrite does too, and the first check does not apply.
 
-Then read each line that these two searches print:
+Then read each line that these three searches print:
 
     grep -n -i -E 'stacked on|step [0-9]+ of|still to come|follows in #|^(before|after):|review|[0-9]+ of [0-9]+|released|tests? pass|the suite|differs from|tested on|pin|^- \*\*' "$f"
+    grep -n -E '(^|[.:] )(No|Nothing) | is no |holds no |nothing [a-z]+s\b|<details>' "$f"
     grep -n -E '#[0-9]+' "$f"
 
 The first search finds the state of the set, the evidence for a
 reviewer, and each bullet that opens in bold. A pin stays only where
-the diff moves it. The second finds each
-number of a pull request. A number can stay as a mark of another
-repository, in the label `implemented in:`, or in a trailer that closes
-an issue. A number of another member of the same stack goes.
+the diff moves it. A bold lead-in stays where it is a short name, by
+`corrections.md`. The second finds a change stated in the negative, and
+each fold: a fold stays only around a sample that illustrates. The
+third finds each number of a pull request. A number can stay as a mark
+of another repository, in the label `implemented in:`, or in a trailer
+that closes an issue. A number of another member of the same stack
+goes.
 
 Then, for each body:
 
@@ -183,11 +219,16 @@ Then, for each body:
       git -C CHECKOUT show SHA:PATH | grep -n -F -- 'LINE'
 
   Expect: one line of output for each line of the block.
+- Run each command of a block of output at the pinned head, or find its
+  output in the README, the help text or the tests at that head. Each
+  line of the block is a line that the command prints, less each `...`
+  that marks a cut and each value that hides a key, a hash, a host or a
+  path.
 - Run "The test" of `style/<style>/pr.md` of its style.
 
 ## Check
 
-    ls "$kit"/bodies/*/*.md | grep -v -c '\.before\.md$'
+    ls "$kit"/bodies/*/*.md | grep -v -c -E '\.(before|round[0-9]+)\.md$'
 
 Expect: the count of members, no output from the lint, and each
 exemplar marked as done in `$kit/README.md`.
